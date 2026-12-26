@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>वर्ड सफ़र</title>
+<meta name="claude:search" content="वर्ड सफ़र एक वर्ड सर्च गेम है जिसमें अक्षरों पर उंगली फिराकर अंग्रेज़ी शब्द खोजते हैं और उनका हिंदी अर्थ सीखते हैं। बदलते बैकग्राउंड, संगीत, सिक्के, हिंट, शफ़ल, फ़्रीज़ और रोज़ की चुनौती है। A word search puzzle game.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14214a;--card:#f7fbff;--blue:#1565b8;--deep:#0b3e7a;--teal:#0f97a6;--gold:#ffc93c;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{box-sizing:border-box}
+body{font-family:'Baloo 2',system-ui,sans-serif;background:#1b5e8a;color:var(--ink);overflow-x:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;border:0;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bg,#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#bg svg{width:100%;height:100%}
+#fx i{position:absolute;top:-30px;font-style:normal;animation:fall linear infinite;opacity:.85}
+@keyframes fall{to{transform:translate(50px,110vh) rotate(300deg)}}
+.screen{position:relative;display:none;flex-direction:column;align-items:center;gap:8px;max-width:440px;min-height:100%;margin:0 auto;padding:10px}
+.screen.on{display:flex}
+.big{width:100%;max-width:300px;padding:11px;border-radius:18px;font-size:1.25rem;font-weight:800;color:#fff;background:var(--blue);box-shadow:0 5px 0 var(--deep);border:2px solid #7fc0ff}
+.big.gold{background:var(--gold);color:var(--ink);border-color:#ffe9a8;box-shadow:0 5px 0 #b97f00}
+.big:active{transform:translateY(3px)}
+h1{margin-top:8vh;font-size:3.6rem;line-height:1;text-align:center;color:#fff;-webkit-text-stroke:8px var(--deep);paint-order:stroke fill}
+h1 b{display:block;color:var(--gold)}
+.sub{background:#fffd;border-radius:99px;padding:2px 14px;font-weight:700;margin-bottom:10px;text-align:center}
+</style>
+<div id="bg" aria-hidden="true"></div><div id="fx" aria-hidden="true"></div>
+<main class="screen on" id="home">
+ <h1>वर्ड<b>सफ़र</b></h1>
+ <p class="sub">शब्द खोजो, दुनिया घूमो</p>
+ <button class="big gold" id="playBtn">▶ स्टार्ट</button>
+</main>
+<main class="screen" id="bye">
+ <h1>फिर<b>मिलेंगे</b></h1>
+ <p class="sub">आपका सफ़र यहीं से आगे बढ़ेगा</p>
+ <button class="big gold" id="backBtn">↩ वापस आएँ</button>
+</main>
+<style>
+.top{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.round{justify-self:start;width:46px;height:46px;border-radius:50%;background:var(--blue);color:#fff;border:3px solid #9fd0ff;box-shadow:0 4px 0 var(--deep);font-weight:800;font-size:1.1rem}
+#level{font-size:1.5rem;font-weight:800;background:#fffc;border-radius:14px;padding:0 12px}
+.coins{justify-self:end;background:#0c2142;color:#fff;border-radius:99px;padding:3px 4px 3px 10px;font-weight:800;display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.coins button{width:28px;height:28px;border-radius:50%;background:#35b84a;color:#fff;font-size:1.3rem;line-height:1}
+#theme{background:var(--teal);color:#fff;border:2px solid #8fe6ee;border-radius:16px;padding:2px 34px;font-size:1.3rem;font-weight:800;box-shadow:0 4px 0 #06626c}
+.panel{width:100%;background:#e3f2ffd9;border-radius:22px;padding:8px}
+#words{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:8px}
+#words span{background:#fff;border-radius:10px;padding:2px 8px;min-width:22%;text-align:center;font-weight:700;font-size:.9rem;box-shadow:0 2px 0 #b8cfe6}
+#words span.done{opacity:.45;text-decoration:line-through}
+#board{position:relative;background:var(--card);border-radius:16px;touch-action:none}
+#board svg{position:absolute;inset:0;width:100%;height:100%}
+#letters{position:relative;display:grid;grid-template-columns:repeat(10,1fr)}
+#letters div{aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:clamp(.95rem,4.8vw,1.3rem)}
+#letters div.gold{color:#b06d00;text-shadow:0 0 8px #ffd54a}
+#letters div.hint{animation:pulse .6s 5;background:var(--gold);border-radius:50%}
+@keyframes pulse{50%{transform:scale(1.35)}}
+.tools{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tools button{background:var(--blue);color:#fff;border:2px solid #7fc0ff;border-radius:16px;box-shadow:0 4px 0 var(--deep);padding:5px;font-weight:800;line-height:1.2}
+.tools small{display:block;color:var(--gold);font-size:.85rem}
+#msg{min-height:30px;background:#0c2142e6;color:#fff;border-radius:99px;padding:2px 14px;font-weight:700;text-align:center}
+</style>
+<main class="screen" id="game">
+ <div class="top"><button class="round" id="pauseBtn" aria-label="रोकें">II</button><span id="level"></span><span class="coins">🪙<span id="coins"></span><button id="giftBtn" aria-label="मुफ़्त उपहार">+</button></span></div>
+ <div id="theme"></div>
+ <div class="panel"><div id="words"></div><div id="board"><svg id="marks" viewBox="0 0 10 11" preserveAspectRatio="none"></svg><div id="letters"></div></div></div>
+ <div class="tools"><button id="hintBtn">🔍 हिंट<small>🪙 100</small></button><button id="shufBtn">🔀 शफ़ल<small>🪙 50</small></button><button id="frzBtn">❄️ फ़्रीज़<small>🪙 30</small></button></div>
+ <p id="msg" role="status"></p>
+</main>
+<style>
+#modal{position:fixed;inset:0;background:#06142acc;display:none;place-items:center;padding:20px;z-index:3;overflow:auto}
+#modal.on{display:grid}
+#box{width:100%;max-width:330px;background:var(--card);border:4px solid var(--teal);border-radius:24px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+</style>
+<div id="modal" role="dialog" aria-modal="true"><div id="box"></div></div>
+<script>
+(() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __esm = (fn, res, err) => function __init() {
+    if (err) throw err[0];
+    try {
+      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+    } catch (e) {
+      throw err = [e], e;
+    }
+  };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+
+  // node_modules/@capacitor/core/dist/index.js
+  var ExceptionCode, CapacitorException, getPlatformId, createCapacitor, initCapacitorGlobal, Capacitor, registerPlugin, WebPlugin, encode, decode, CapacitorCookiesPluginWeb, CapacitorCookies, readBlobAsBase64, normalizeHttpHeaders, buildUrlParams, buildRequestInit, CapacitorHttpPluginWeb, CapacitorHttp, SystemBarsStyle, SystemBarType, SystemBarsPluginWeb, SystemBars;
+  var init_dist = __esm({
+    "node_modules/@capacitor/core/dist/index.js"() {
+      (function(ExceptionCode2) {
+        ExceptionCode2["Unimplemented"] = "UNIMPLEMENTED";
+        ExceptionCode2["Unavailable"] = "UNAVAILABLE";
+      })(ExceptionCode || (ExceptionCode = {}));
+      CapacitorException = class extends Error {
+        constructor(message, code, data) {
+          super(message);
+          this.message = message;
+          this.code = code;
+          this.data = data;
+        }
+      };
+      getPlatformId = (win) => {
+        var _a, _b;
+        if (win === null || win === void 0 ? void 0 : win.androidBridge) {
+          return "android";
+        } else if ((_b = (_a = win === null || win === void 0 ? void 0 : win.webkit) === null || _a === void 0 ? void 0 : _a.messageHandlers) === null || _b === void 0 ? void 0 : _b.bridge) {
+          return "ios";
+        } else {
+          return "web";
+        }
+      };
+      createCapacitor = (win) => {
+        const capCustomPlatform = win.CapacitorCustomPlatform || null;
+        const cap = win.Capacitor || {};
+        const Plugins = cap.Plugins = cap.Plugins || {};
+        const getPlatform = () => {
+          return capCustomPlatform !== null ? capCustomPlatform.name : getPlatformId(win);
+        };
+        const isNativePlatform = () => getPlatform() !== "web";
+        const isPluginAvailable = (pluginName) => {
+          const plugin = registeredPlugins.get(pluginName);
+          if (plugin === null || plugin === void 0 ? void 0 : plugin.platforms.has(getPlatform())) {
+            return true;
+          }
+          if (getPluginHeader(pluginName)) {
+            return true;
+          }
+          return false;
+        };
+        const getPluginHeader = (pluginName) => {
+          var _a;
+          return (_a = cap.PluginHeaders) === null || _a === void 0 ? void 0 : _a.find((h) => h.name === pluginName);
+        };
+        const handleError = (err) => win.console.error(err);
+        const registeredPlugins = /* @__PURE__ */ new Map();
+        const registerPlugin2 = (pluginName, jsImplementations = {}) => {
+          const registeredPlugin = registeredPlugins.get(pluginName);
+          if (registeredPlugin) {
+            console.warn(`Capacitor plugin "${pluginName}" already registered. Cannot register plugins twice.`);
+            return registeredPlugin.proxy;
+          }
+          const platform = getPlatform();
+          const pluginHeader = getPluginHeader(pluginName);
+          let jsImplementation;
+          const loadPluginImplementation = async () => {
+            if (!jsImplementation && platform in jsImplementations) {
+              jsImplementation = typeof jsImplementations[platform] === "function" ? jsImplementation = await jsImplementations[platform]() : jsImplementation = jsImplementations[platform];
+            } else if (capCustomPlatform !== null && !jsImplementation && "web" in jsImplementations) {
+              jsImplementation = typeof jsImplementations["web"] === "function" ? jsImplementation = await jsImplementations["web"]() : jsImplementation = jsImplementations["web"];
+            }
+            return jsImplementation;
+          };
+          const createPluginMethod = (impl, prop) => {
+            var _a, _b;
+            if (pluginHeader) {
+              const methodHeader = pluginHeader === null || pluginHeader === void 0 ? void 0 : pluginHeader.methods.find((m) => prop === m.name);
+              if (methodHeader) {
+                if (methodHeader.rtype === "promise") {
+                  return (options) => cap.nativePromise(pluginName, prop.toString(), options);
+                } else {
+                  return (options, callback) => cap.nativeCallback(pluginName, prop.toString(), options, callback);
+                }
+              } else if (impl) {
+                return (_a = impl[prop]) === null || _a === void 0 ? void 0 : _a.bind(impl);
+              }
+            } else if (impl) {
+              return (_b = impl[prop]) === null || _b === void 0 ? void 0 : _b.bind(impl);
+            } else {
+              throw new CapacitorException(`"${pluginName}" plugin is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+            }
+          };
+          const createPluginMethodWrapper = (prop) => {
+            let remove;
+            const wrapper = (...args) => {
+              const p = loadPluginImplementation().then((impl) => {
+                const fn = createPluginMethod(impl, prop);
+                if (fn) {
+                  const p2 = fn(...args);
+                  remove = p2 === null || p2 === void 0 ? void 0 : p2.remove;
+                  return p2;
+                } else {
+                  throw new CapacitorException(`"${pluginName}.${prop}()" is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+                }
+              });
+              if (prop === "addListener") {
+                p.remove = async () => remove();
+              }
+              return p;
+            };
+            wrapper.toString = () => `${prop.toString()}() { [capacitor code] }`;
+            Object.defineProperty(wrapper, "name", {
+              value: prop,
+              writable: false,
+              configurable: false
+            });
+            return wrapper;
+          };
+          const addListener = createPluginMethodWrapper("addListener");
+          const removeListener = createPluginMethodWrapper("removeListener");
+          const addListenerNative = (eventName, callback) => {
+            const call = addListener({ eventName }, callback).then((callbackId) => callbackId);
+            const remove = async () => {
+              const callbackId = await call;
+              await removeListener({
+                eventName,
+                callbackId
+              });
+            };
+            const p = new Promise((resolve) => call.then(() => resolve({ remove })));
+            p.remove = async () => {
+              console.warn(`Using addListener() without 'await' is deprecated.`);
+              await remove();
+            };
+            return p;
+          };
+          const proxy = new Proxy({}, {
+            get(_, prop) {
+              switch (prop) {
+                // https://github.com/facebook/react/issues/20030
+                case "$$typeof":
+                  return void 0;
+                case "toJSON":
+                  return () => ({});
+                case "addListener":
+                  return pluginHeader ? addListenerNative : addListener;
+                case "removeListener":
+                  return removeListener;
+                default:
+                  return createPluginMethodWrapper(prop);
+              }
+            }
+          });
+          Plugins[pluginName] = proxy;
+          registeredPlugins.set(pluginName, {
+            name: pluginName,
+            proxy,
+            platforms: /* @__PURE__ */ new Set([...Object.keys(jsImplementations), ...pluginHeader ? [platform] : []])
+          });
+          return proxy;
+        };
+        if (!cap.convertFileSrc) {
+          cap.convertFileSrc = (filePath) => filePath;
+        }
+        cap.getPlatform = getPlatform;
+        cap.handleError = handleError;
+        cap.isNativePlatform = isNativePlatform;
+        cap.isPluginAvailable = isPluginAvailable;
+        cap.registerPlugin = registerPlugin2;
+        cap.Exception = CapacitorException;
+        cap.DEBUG = !!cap.DEBUG;
+        cap.isLoggingEnabled = !!cap.isLoggingEnabled;
+        return cap;
+      };
+      initCapacitorGlobal = (win) => win.Capacitor = createCapacitor(win);
+      Capacitor = /* @__PURE__ */ initCapacitorGlobal(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : {});
+      registerPlugin = Capacitor.registerPlugin;
+      WebPlugin = class {
+        constructor() {
+          this.listeners = {};
+          this.retainedEventArguments = {};
+          this.windowListeners = {};
+        }
+        addListener(eventName, listenerFunc) {
+          let firstListener = false;
+          const listeners = this.listeners[eventName];
+          if (!listeners) {
+            this.listeners[eventName] = [];
+            firstListener = true;
+          }
+          this.listeners[eventName].push(listenerFunc);
+          const windowListener = this.windowListeners[eventName];
+          if (windowListener && !windowListener.registered) {
+            this.addWindowListener(windowListener);
+          }
+          if (firstListener) {
+            this.sendRetainedArgumentsForEvent(eventName);
+          }
+          const remove = async () => this.removeListener(eventName, listenerFunc);
+          const p = Promise.resolve({ remove });
+          return p;
+        }
+        async removeAllListeners() {
+          this.listeners = {};
+          for (const listener in this.windowListeners) {
+            this.removeWindowListener(this.windowListeners[listener]);
+          }
+          this.windowListeners = {};
+        }
+        notifyListeners(eventName, data, retainUntilConsumed) {
+          const listeners = this.listeners[eventName];
+          if (!listeners) {
+            if (retainUntilConsumed) {
+              let args = this.retainedEventArguments[eventName];
+              if (!args) {
+                args = [];
+              }
+              args.push(data);
+              this.retainedEventArguments[eventName] = args;
+            }
+            return;
+          }
+          listeners.forEach((listener) => listener(data));
+        }
+        hasListeners(eventName) {
+          var _a;
+          return !!((_a = this.listeners[eventName]) === null || _a === void 0 ? void 0 : _a.length);
+        }
+        registerWindowListener(windowEventName, pluginEventName) {
+          this.windowListeners[pluginEventName] = {
+            registered: false,
+            windowEventName,
+            pluginEventName,
+            handler: (event) => {
+              this.notifyListeners(pluginEventName, event);
+            }
+          };
+        }
+        unimplemented(msg = "not implemented") {
+          return new Capacitor.Exception(msg, ExceptionCode.Unimplemented);
+        }
+        unavailable(msg = "not available") {
+          return new Capacitor.Exception(msg, ExceptionCode.Unavailable);
+        }
+        async removeListener(eventName, listenerFunc) {
+          const listeners = this.listeners[eventName];
+          if (!listeners) {
+            return;
+          }
+          const index = listeners.indexOf(listenerFunc);
+          if (index !== -1) {
+            this.listeners[eventName].splice(index, 1);
+          }
+          if (!this.listeners[eventName].length) {
+            this.removeWindowListener(this.windowListeners[eventName]);
+          }
+        }
+        addWindowListener(handle) {
+          window.addEventListener(handle.windowEventName, handle.handler);
+          handle.registered = true;
+        }
+        removeWindowListener(handle) {
+          if (!handle) {
+            return;
+          }
+          window.removeEventListener(handle.windowEventName, handle.handler);
+          handle.registered = false;
+        }
+        sendRetainedArgumentsForEvent(eventName) {
+          const args = this.retainedEventArguments[eventName];
+          if (!args) {
+            return;
+          }
+          delete this.retainedEventArguments[eventName];
+          args.forEach((arg) => {
+            this.notifyListeners(eventName, arg);
+          });
+        }
+      };
+      encode = (str) => encodeURIComponent(str).replace(/%(2[346B]|5E|60|7C)/g, decodeURIComponent).replace(/[()]/g, escape);
+      decode = (str) => str.replace(/(%[\dA-F]{2})+/gi, decodeURIComponent);
+      CapacitorCookiesPluginWeb = class extends WebPlugin {
+        async getCookies() {
+          const cookies = document.cookie;
+          const cookieMap = {};
+          cookies.split(";").forEach((cookie) => {
+            if (cookie.length <= 0)
+              return;
+            let [key, value] = cookie.replace(/=/, "CAP_COOKIE").split("CAP_COOKIE");
+            key = decode(key).trim();
+            value = decode(value).trim();
+            cookieMap[key] = value;
+          });
+          return cookieMap;
+        }
+        async setCookie(options) {
+          try {
+            const encodedKey = encode(options.key);
+            const encodedValue = encode(options.value);
+            const expires = options.expires ? `; expires=${options.expires.replace("expires=", "")}` : "";
+            const path = (options.path || "/").replace("path=", "");
+            const domain = options.url != null && options.url.length > 0 ? `domain=${options.url}` : "";
+            document.cookie = `${encodedKey}=${encodedValue || ""}${expires}; path=${path}; ${domain};`;
+          } catch (error) {
+            return Promise.reject(error);
+          }
+        }
+        async deleteCookie(options) {
+          try {
+            document.cookie = `${options.key}=; Max-Age=0`;
+          } catch (error) {
+            return Promise.reject(error);
+          }
+        }
+        async clearCookies() {
+          try {
+            const cookies = document.cookie.split(";") || [];
+            for (const cookie of cookies) {
+              document.cookie = cookie.replace(/^ +/, "").replace(/=.*/, `=;expires=${(/* @__PURE__ */ new Date()).toUTCString()};path=/`);
+            }
+          } catch (error) {
+            return Promise.reject(error);
+          }
+        }
+        async clearAllCookies() {
+          try {
+            await this.clearCookies();
+          } catch (error) {
+            return Promise.reject(error);
+          }
+        }
+      };
+      CapacitorCookies = registerPlugin("CapacitorCookies", {
+        web: () => new CapacitorCookiesPluginWeb()
+      });
+      readBlobAsBase64 = async (blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64String = reader.result;
+          resolve(base64String.indexOf(",") >= 0 ? base64String.split(",")[1] : base64String);
+        };
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(blob);
+      });
+      normalizeHttpHeaders = (headers = {}) => {
+        const originalKeys = Object.keys(headers);
+        const loweredKeys = Object.keys(headers).map((k) => k.toLocaleLowerCase());
+        const normalized = loweredKeys.reduce((acc, key, index) => {
+          acc[key] = headers[originalKeys[index]];
+          return acc;
+        }, {});
+        return normalized;
+      };
+      buildUrlParams = (params, shouldEncode = true) => {
+        if (!params)
+          return null;
+        const output = Object.entries(params).reduce((accumulator, entry) => {
+          const [key, value] = entry;
+          let encodedValue;
+          let item;
+          if (Array.isArray(value)) {
+            item = "";
+            value.forEach((str) => {
+              encodedValue = shouldEncode ? encodeURIComponent(str) : str;
+              item += `${key}=${encodedValue}&`;
+            });
+            item.slice(0, -1);
+          } else {
+            encodedValue = shouldEncode ? encodeURIComponent(value) : value;
+            item = `${key}=${encodedValue}`;
+          }
+          return `${accumulator}&${item}`;
+        }, "");
+        return output.substr(1);
+      };
+      buildRequestInit = (options, extra = {}) => {
+        const output = Object.assign({ method: options.method || "GET", headers: options.headers }, extra);
+        const headers = normalizeHttpHeaders(options.headers);
+        const type = headers["content-type"] || "";
+        if (typeof options.data === "string") {
+          output.body = options.data;
+        } else if (type.includes("application/x-www-form-urlencoded")) {
+          const params = new URLSearchParams();
+          for (const [key, value] of Object.entries(options.data || {})) {
+            params.set(key, value);
+          }
+          output.body = params.toString();
+        } else if (type.includes("multipart/form-data") || options.data instanceof FormData) {
+          const form = new FormData();
+          if (options.data instanceof FormData) {
+            options.data.forEach((value, key) => {
+              form.append(key, value);
+            });
+          } else {
+            for (const key of Object.keys(options.data)) {
+              form.append(key, options.data[key]);
+            }
+          }
+          output.body = form;
+          const headers2 = new Headers(output.headers);
+          headers2.delete("content-type");
+          output.headers = headers2;
+        } else if (type.includes("application/json") || typeof options.data === "object") {
+          output.body = JSON.stringify(options.data);
+        }
+        return output;
+      };
+      CapacitorHttpPluginWeb = class extends WebPlugin {
+        /**
+         * Perform an Http request given a set of options
+         * @param options Options to build the HTTP request
+         */
+        async request(options) {
+          const requestInit = buildRequestInit(options, options.webFetchExtra);
+          const urlParams = buildUrlParams(options.params, options.shouldEncodeUrlParams);
+          const url = urlParams ? `${options.url}?${urlParams}` : options.url;
+          const response = await fetch(url, requestInit);
+          const contentType = response.headers.get("content-type") || "";
+          let { responseType = "text" } = response.ok ? options : {};
+          if (contentType.includes("application/json")) {
+            responseType = "json";
+          }
+          let data;
+          let blob;
+          switch (responseType) {
+            case "arraybuffer":
+            case "blob":
+              blob = await response.blob();
+              data = await readBlobAsBase64(blob);
+              break;
+            case "json":
+              data = await response.json();
+              break;
+            case "document":
+            case "text":
+            default:
+              data = await response.text();
+          }
+          const headers = {};
+          response.headers.forEach((value, key) => {
+            headers[key] = value;
+          });
+          return {
+            data,
+            headers,
+            status: response.status,
+            url: response.url
+          };
+        }
+        /**
+         * Perform an Http GET request given a set of options
+         * @param options Options to build the HTTP request
+         */
+        async get(options) {
+          return this.request(Object.assign(Object.assign({}, options), { method: "GET" }));
+        }
+        /**
+         * Perform an Http POST request given a set of options
+         * @param options Options to build the HTTP request
+         */
+        async post(options) {
+          return this.request(Object.assign(Object.assign({}, options), { method: "POST" }));
+        }
+        /**
+         * Perform an Http PUT request given a set of options
+         * @param options Options to build the HTTP request
+         */
+        async put(options) {
+          return this.request(Object.assign(Object.assign({}, options), { method: "PUT" }));
+        }
+        /**
+         * Perform an Http PATCH request given a set of options
+         * @param options Options to build the HTTP request
+         */
+        async patch(options) {
+          return this.request(Object.assign(Object.assign({}, options), { method: "PATCH" }));
+        }
+        /**
+         * Perform an Http DELETE request given a set of options
+         * @param options Options to build the HTTP request
+         */
+        async delete(options) {
+          return this.request(Object.assign(Object.assign({}, options), { method: "DELETE" }));
+        }
+      };
+      CapacitorHttp = registerPlugin("CapacitorHttp", {
+        web: () => new CapacitorHttpPluginWeb()
+      });
+      (function(SystemBarsStyle2) {
+        SystemBarsStyle2["Dark"] = "DARK";
+        SystemBarsStyle2["Light"] = "LIGHT";
+        SystemBarsStyle2["Default"] = "DEFAULT";
+      })(SystemBarsStyle || (SystemBarsStyle = {}));
+      (function(SystemBarType2) {
+        SystemBarType2["StatusBar"] = "StatusBar";
+        SystemBarType2["NavigationBar"] = "NavigationBar";
+      })(SystemBarType || (SystemBarType = {}));
+      SystemBarsPluginWeb = class extends WebPlugin {
+        async setStyle() {
+          this.unavailable("not available for web");
+        }
+        async setAnimation() {
+          this.unavailable("not available for web");
+        }
+        async show() {
+          this.unavailable("not available for web");
+        }
+        async hide() {
+          this.unavailable("not available for web");
+        }
+      };
+      SystemBars = registerPlugin("SystemBars", {
+        web: () => new SystemBarsPluginWeb()
+      });
+    }
+  });
+
+  // node_modules/@capacitor-community/admob/dist/esm/consent/consent-status.enum.js
+  var AdmobConsentStatus;
+  var init_consent_status_enum = __esm({
+    "node_modules/@capacitor-community/admob/dist/esm/consent/consent-status.enum.js"() {
+      (function(AdmobConsentStatus2) {
+        AdmobConsentStatus2["NOT_REQUIRED"] = "NOT_REQUIRED";
+        AdmobConsentStatus2["OBTAINED"] = "OBTAINED";
+        AdmobConsentStatus2["REQUIRED"] = "REQUIRED";
+        AdmobConsentStatus2["UNKNOWN"] = "UNKNOWN";
+      })(AdmobConsentStatus || (AdmobConsentStatus = {}));
+    }
+  });
+
+  // node_modules/@capacitor-community/admob/dist/esm/consent/privacy-options-requirement-status.enum.js
+  var PrivacyOptionsRequirementStatus;
+  var init_privacy_options_requirement_status_enum = __esm({
+    "node_modules/@capacitor-community/admob/dist/esm/consent/privacy-options-requirement-status.enum.js"() {
+      (function(PrivacyOptionsRequirementStatus2) {
+        PrivacyOptionsRequirementStatus2["NOT_REQUIRED"] = "NOT_REQUIRED";
+        PrivacyOptionsRequirementStatus2["REQUIRED"] = "REQUIRED";
+        PrivacyOptionsRequirementStatus2["UNKNOWN"] = "UNKNOWN";
+      })(PrivacyOptionsRequirementStatus || (PrivacyOptionsRequirementStatus = {}));
+    }
+  });
+
+  // node_modules/@capacitor-community/admob/dist/esm/web.js
+  var web_exports = {};
+  __export(web_exports, {
+    AdMobWeb: () => AdMobWeb
+  });
+  var AdMobWeb;
+  var init_web = __esm({
+    "node_modules/@capacitor-community/admob/dist/esm/web.js"() {
+      init_dist();
+      init_consent_status_enum();
+      init_privacy_options_requirement_status_enum();
+      AdMobWeb = class extends WebPlugin {
+        async initialize() {
+          console.log("initialize");
+        }
+        async requestTrackingAuthorization() {
+          console.log("requestTrackingAuthorization");
+        }
+        async trackingAuthorizationStatus() {
+          return {
+            status: "authorized"
+          };
+        }
+        async requestConsentInfo(options) {
+          console.log("requestConsentInfo", options);
+          return {
+            status: AdmobConsentStatus.REQUIRED,
+            isConsentFormAvailable: true,
+            canRequestAds: true,
+            privacyOptionsRequirementStatus: PrivacyOptionsRequirementStatus.REQUIRED
+          };
+        }
+        async showPrivacyOptionsForm() {
+          console.log("showPrivacyOptionsForm");
+        }
+        async showConsentForm() {
+          console.log("showConsentForm");
+          return {
+            status: AdmobConsentStatus.REQUIRED,
+            canRequestAds: true,
+            privacyOptionsRequirementStatus: PrivacyOptionsRequirementStatus.REQUIRED
+          };
+        }
+        async resetConsentInfo() {
+          console.log("resetConsentInfo");
+        }
+        async setApplicationMuted(options) {
+          console.log("setApplicationMuted", options);
+        }
+        async setApplicationVolume(options) {
+          console.log("setApplicationVolume", options);
+        }
+        async getAdaptiveBannerSize() {
+          throw this.unavailable("Adaptive banner sizes are only available on iOS and Android");
+        }
+        async getBannerSize() {
+          return { width: 0, height: 0 };
+        }
+        async prepareBanner(options) {
+          console.log("prepareBanner", options);
+        }
+        async showBanner(options) {
+          console.log("showBanner", options);
+        }
+        async hideBanner() {
+          console.log("hideBanner");
+        }
+        async resumeBanner() {
+          console.log("resumeBanner");
+        }
+        async removeBanner() {
+          console.log("removeBanner");
+        }
+        async startNativeAdFeed() {
+          throw new Error("Native ads are only available on iOS and Android");
+        }
+        async destroyNativeAdFeed(options) {
+          console.log("destroyNativeAdFeed", options);
+        }
+        async loadNativeAd() {
+          throw new Error("Native ads are only available on iOS and Android");
+        }
+        async updateNativeAdPlacements(options) {
+          console.log("updateNativeAdPlacements", options);
+        }
+        async removeNativeAd(options) {
+          console.log("removeNativeAd", options);
+        }
+        async prepareInterstitial(options) {
+          console.log("prepareInterstitial", options);
+          return {
+            adUnitId: options.adId
+          };
+        }
+        async showInterstitial(options) {
+          console.log("showInterstitial", options);
+        }
+        async prepareRewardVideoAd(options) {
+          console.log("prepareRewardVideoAd", options);
+          return {
+            adUnitId: options.adId
+          };
+        }
+        async showRewardVideoAd(options) {
+          console.log("showRewardVideoAd", options);
+          return {
+            type: "",
+            amount: 0
+          };
+        }
+        async prepareRewardInterstitialAd(options) {
+          console.log("prepareRewardInterstitialAd", options);
+          return {
+            adUnitId: options.adId
+          };
+        }
+        async showRewardInterstitialAd(options) {
+          console.log("showRewardInterstitialAd", options);
+          return {
+            type: "",
+            amount: 0
+          };
+        }
+        async loadAppOpen(options) {
+          console.log("loadAppOpen", options);
+          return {
+            adUnitId: options.adId
+          };
+        }
+        async showAppOpen(options) {
+          console.log("showAppOpen", options);
+        }
+        async isAppOpenLoaded() {
+          return { value: false };
+        }
+        addListener(eventName, listenerFunc) {
+          void listenerFunc;
+          console.log("addListener", eventName);
+          return Promise.resolve({ remove: () => Promise.resolve() });
+        }
+      };
+    }
+  });
+
+  // node_modules/@capacitor/app/dist/esm/web.js
+  var web_exports2 = {};
+  __export(web_exports2, {
+    AppWeb: () => AppWeb
+  });
+  var AppWeb;
+  var init_web2 = __esm({
+    "node_modules/@capacitor/app/dist/esm/web.js"() {
+      init_dist();
+      AppWeb = class extends WebPlugin {
+        constructor() {
+          super();
+          this.handleVisibilityChange = () => {
+            const data = {
+              isActive: document.hidden !== true
+            };
+            this.notifyListeners("appStateChange", data);
+            if (document.hidden) {
+              this.notifyListeners("pause", null);
+            } else {
+              this.notifyListeners("resume", null);
+            }
+          };
+          document.addEventListener("visibilitychange", this.handleVisibilityChange, false);
+        }
+        exitApp() {
+          throw this.unimplemented("Not implemented on web.");
+        }
+        async getInfo() {
+          throw this.unimplemented("Not implemented on web.");
+        }
+        async getLaunchUrl() {
+          return { url: "" };
+        }
+        async getState() {
+          return { isActive: document.hidden !== true };
+        }
+        async minimizeApp() {
+          throw this.unimplemented("Not implemented on web.");
+        }
+        async toggleBackButtonHandler() {
+          throw this.unimplemented("Not implemented on web.");
+        }
+        async getAppLanguage() {
+          return {
+            value: navigator.language.split("-")[0].toLowerCase()
+          };
+        }
+      };
+    }
+  });
+
+  // node_modules/@capacitor-community/admob/dist/esm/index.js
+  init_dist();
+
+  // node_modules/@capacitor-community/admob/dist/esm/native-ads/native-ad-feed.js
+  init_dist();
+
+  // node_modules/@capacitor-community/admob/dist/esm/native-ads/native-ad-template.enum.js
+  var NativeAdTemplate;
+  (function(NativeAdTemplate2) {
+    NativeAdTemplate2["Small"] = "small";
+    NativeAdTemplate2["Medium"] = "medium";
+  })(NativeAdTemplate || (NativeAdTemplate = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/native-ads/native-ad-feed.js
+  var bridge;
+  var configureNativeAdBridge = (adMobBridge) => {
+    bridge = adMobBridge;
+  };
+
+  // node_modules/@capacitor-community/admob/dist/esm/definitions.js
+  var MaxAdContentRating;
+  (function(MaxAdContentRating2) {
+    MaxAdContentRating2["General"] = "General";
+    MaxAdContentRating2["ParentalGuidance"] = "ParentalGuidance";
+    MaxAdContentRating2["Teen"] = "Teen";
+    MaxAdContentRating2["MatureAudience"] = "MatureAudience";
+  })(MaxAdContentRating || (MaxAdContentRating = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/banner/banner-ad-plugin-events.enum.js
+  var BannerAdPluginEvents;
+  (function(BannerAdPluginEvents2) {
+    BannerAdPluginEvents2["SizeChanged"] = "bannerAdSizeChanged";
+    BannerAdPluginEvents2["Loaded"] = "bannerAdLoaded";
+    BannerAdPluginEvents2["FailedToLoad"] = "bannerAdFailedToLoad";
+    BannerAdPluginEvents2["Opened"] = "bannerAdOpened";
+    BannerAdPluginEvents2["Closed"] = "bannerAdClosed";
+    BannerAdPluginEvents2["AdImpression"] = "bannerAdImpression";
+    BannerAdPluginEvents2["AdPaid"] = "bannerAdPaid";
+  })(BannerAdPluginEvents || (BannerAdPluginEvents = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/banner/banner-ad-position.enum.js
+  var BannerAdPosition;
+  (function(BannerAdPosition2) {
+    BannerAdPosition2["TOP_CENTER"] = "TOP_CENTER";
+    BannerAdPosition2["CENTER"] = "CENTER";
+    BannerAdPosition2["BOTTOM_CENTER"] = "BOTTOM_CENTER";
+  })(BannerAdPosition || (BannerAdPosition = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/banner/banner-ad-size.enum.js
+  var BannerAdSize;
+  (function(BannerAdSize2) {
+    BannerAdSize2["BANNER"] = "BANNER";
+    BannerAdSize2["FULL_BANNER"] = "FULL_BANNER";
+    BannerAdSize2["LARGE_BANNER"] = "LARGE_BANNER";
+    BannerAdSize2["MEDIUM_RECTANGLE"] = "MEDIUM_RECTANGLE";
+    BannerAdSize2["LEADERBOARD"] = "LEADERBOARD";
+    BannerAdSize2["ADAPTIVE_BANNER"] = "ADAPTIVE_BANNER";
+    BannerAdSize2["SMART_BANNER"] = "SMART_BANNER";
+  })(BannerAdSize || (BannerAdSize = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/interstitial/interstitial-ad-plugin-events.enum.js
+  var InterstitialAdPluginEvents;
+  (function(InterstitialAdPluginEvents2) {
+    InterstitialAdPluginEvents2["Loaded"] = "interstitialAdLoaded";
+    InterstitialAdPluginEvents2["FailedToLoad"] = "interstitialAdFailedToLoad";
+    InterstitialAdPluginEvents2["Showed"] = "interstitialAdShowed";
+    InterstitialAdPluginEvents2["FailedToShow"] = "interstitialAdFailedToShow";
+    InterstitialAdPluginEvents2["Dismissed"] = "interstitialAdDismissed";
+    InterstitialAdPluginEvents2["AdImpression"] = "interstitialAdImpression";
+  })(InterstitialAdPluginEvents || (InterstitialAdPluginEvents = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/reward-interstitial/reward-interstitial-ad-plugin-events.enum.js
+  var RewardInterstitialAdPluginEvents;
+  (function(RewardInterstitialAdPluginEvents2) {
+    RewardInterstitialAdPluginEvents2["Loaded"] = "onRewardedInterstitialAdLoaded";
+    RewardInterstitialAdPluginEvents2["FailedToLoad"] = "onRewardedInterstitialAdFailedToLoad";
+    RewardInterstitialAdPluginEvents2["Showed"] = "onRewardedInterstitialAdShowed";
+    RewardInterstitialAdPluginEvents2["FailedToShow"] = "onRewardedInterstitialAdFailedToShow";
+    RewardInterstitialAdPluginEvents2["Dismissed"] = "onRewardedInterstitialAdDismissed";
+    RewardInterstitialAdPluginEvents2["Rewarded"] = "onRewardedInterstitialAdReward";
+    RewardInterstitialAdPluginEvents2["AdImpression"] = "onRewardedInterstitialAdImpression";
+  })(RewardInterstitialAdPluginEvents || (RewardInterstitialAdPluginEvents = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/reward/reward-ad-plugin-events.enum.js
+  var RewardAdPluginEvents;
+  (function(RewardAdPluginEvents2) {
+    RewardAdPluginEvents2["adClicked"] = "onRewardedVideoAdClicked";
+    RewardAdPluginEvents2["Loaded"] = "onRewardedVideoAdLoaded";
+    RewardAdPluginEvents2["FailedToLoad"] = "onRewardedVideoAdFailedToLoad";
+    RewardAdPluginEvents2["Showed"] = "onRewardedVideoAdShowed";
+    RewardAdPluginEvents2["FailedToShow"] = "onRewardedVideoAdFailedToShow";
+    RewardAdPluginEvents2["Dismissed"] = "onRewardedVideoAdDismissed";
+    RewardAdPluginEvents2["Rewarded"] = "onRewardedVideoAdReward";
+    RewardAdPluginEvents2["AdImpression"] = "onRewardedVideoAdImpression";
+  })(RewardAdPluginEvents || (RewardAdPluginEvents = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/consent/index.js
+  init_consent_status_enum();
+
+  // node_modules/@capacitor-community/admob/dist/esm/consent/consent-debug-geography.enum.js
+  var AdmobConsentDebugGeography;
+  (function(AdmobConsentDebugGeography2) {
+    AdmobConsentDebugGeography2[AdmobConsentDebugGeography2["DISABLED"] = 0] = "DISABLED";
+    AdmobConsentDebugGeography2[AdmobConsentDebugGeography2["EEA"] = 1] = "EEA";
+    AdmobConsentDebugGeography2[AdmobConsentDebugGeography2["NOT_EEA"] = 2] = "NOT_EEA";
+    AdmobConsentDebugGeography2[AdmobConsentDebugGeography2["US"] = 3] = "US";
+    AdmobConsentDebugGeography2[AdmobConsentDebugGeography2["OTHER"] = 4] = "OTHER";
+  })(AdmobConsentDebugGeography || (AdmobConsentDebugGeography = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/shared/ad-mob-revenue-data.interface.js
+  var AdValuePrecision;
+  (function(AdValuePrecision2) {
+    AdValuePrecision2[AdValuePrecision2["Unknown"] = 0] = "Unknown";
+    AdValuePrecision2[AdValuePrecision2["Estimated"] = 1] = "Estimated";
+    AdValuePrecision2[AdValuePrecision2["PublisherProvided"] = 2] = "PublisherProvided";
+    AdValuePrecision2[AdValuePrecision2["Precise"] = 3] = "Precise";
+  })(AdValuePrecision || (AdValuePrecision = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/app-open/app-open-ad-plugin-events.enum.js
+  var AppOpenAdPluginEvents;
+  (function(AppOpenAdPluginEvents2) {
+    AppOpenAdPluginEvents2["Loaded"] = "appOpenAdLoaded";
+    AppOpenAdPluginEvents2["FailedToLoad"] = "appOpenAdFailedToLoad";
+    AppOpenAdPluginEvents2["Opened"] = "appOpenAdOpened";
+    AppOpenAdPluginEvents2["Closed"] = "appOpenAdClosed";
+    AppOpenAdPluginEvents2["FailedToShow"] = "appOpenAdFailedToShow";
+    AppOpenAdPluginEvents2["AdImpression"] = "appOpenAdImpression";
+  })(AppOpenAdPluginEvents || (AppOpenAdPluginEvents = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/native-ads/native-ad-plugin-events.enum.js
+  var NativeAdPluginEvents;
+  (function(NativeAdPluginEvents2) {
+    NativeAdPluginEvents2["Loaded"] = "nativeAdLoaded";
+    NativeAdPluginEvents2["FailedToLoad"] = "nativeAdFailedToLoad";
+    NativeAdPluginEvents2["Clicked"] = "nativeAdClicked";
+    NativeAdPluginEvents2["AdImpression"] = "nativeAdImpression";
+    NativeAdPluginEvents2["Opened"] = "nativeAdOpened";
+    NativeAdPluginEvents2["Closed"] = "nativeAdClosed";
+    NativeAdPluginEvents2["AdPaid"] = "nativeAdPaid";
+  })(NativeAdPluginEvents || (NativeAdPluginEvents = {}));
+
+  // node_modules/@capacitor-community/admob/dist/esm/index.js
+  var nativeAdBridge = registerPlugin("AdMob", {
+    web: () => Promise.resolve().then(() => (init_web(), web_exports)).then((m) => new m.AdMobWeb())
+  });
+  var AdMob = nativeAdBridge;
+  configureNativeAdBridge(nativeAdBridge);
+
+  // node_modules/@capacitor/app/dist/esm/index.js
+  init_dist();
+  var App = registerPlugin("App", {
+    web: () => Promise.resolve().then(() => (init_web2(), web_exports2)).then((m) => new m.AppWeb())
+  });
+
+  // src/ads.js
+  init_dist();
+  var TEST = false;
+  var ID = TEST ? {
+    rewarded: "ca-app-pub-3940256099942544/5224354917",
+    interstitial: "ca-app-pub-3940256099942544/1033173712",
+    banner: "ca-app-pub-3940256099942544/9214589741"
+  } : {
+    rewarded: "ca-app-pub-3482742439382388/7682258167",
+    interstitial: "ca-app-pub-3482742439382388/2144182997",
+    banner: "ca-app-pub-3482742439382388/7546205997"
+  };
+  var ready = false;
+  var fullReady = false;
+  var rewardReady = false;
+  var earned = false;
+  var afterFull = null;
+  var afterReward = null;
+  var loadFull = () => AdMob.prepareInterstitial({ adId: ID.interstitial, isTesting: TEST }).then(() => fullReady = true).catch(() => fullReady = false);
+  var loadReward = () => AdMob.prepareRewardVideoAd({ adId: ID.rewarded, isTesting: TEST }).then(() => rewardReady = true).catch(() => rewardReady = false);
+  function closeFull() {
+    const f = afterFull;
+    afterFull = null;
+    fullReady = false;
+    loadFull();
+    if (f) f();
+  }
+  function closeReward() {
+    const f = afterReward;
+    afterReward = null;
+    rewardReady = false;
+    loadReward();
+    if (f) f(earned);
+  }
+  async function init() {
+    await AdMob.initialize();
+    try {
+      let c = await AdMob.requestConsentInfo();
+      if (c.isConsentFormAvailable && c.status === "REQUIRED") c = await AdMob.showConsentForm();
+      if (c.canRequestAds === false) return;
+    } catch (e) {
+      console.warn("consent", e);
+    }
+    ready = true;
+    AdMob.addListener(InterstitialAdPluginEvents.Dismissed, closeFull);
+    AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, closeFull);
+    AdMob.addListener(RewardAdPluginEvents.Rewarded, () => earned = true);
+    AdMob.addListener(RewardAdPluginEvents.Dismissed, closeReward);
+    AdMob.addListener(RewardAdPluginEvents.FailedToShow, closeReward);
+    AdMob.addListener(BannerAdPluginEvents.SizeChanged, (s) => document.body.style.paddingBottom = s.height + "px");
+    AdMob.showBanner({ adId: ID.banner, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 0, isTesting: TEST }).catch(console.warn);
+    loadFull();
+    loadReward();
+  }
+  if (Capacitor.isNativePlatform()) {
+    window.Ads = {
+      // पूरी स्क्रीन वाला विज्ञापन; बंद होने पर next() चलता है
+      interstitial(next) {
+        if (!ready || !fullReady) {
+          if (ready) loadFull();
+          return next();
+        }
+        afterFull = next;
+        AdMob.showInterstitial().catch(closeFull);
+      },
+      // done(true) तभी, जब पूरा वीडियो देखकर इनाम मिला हो
+      rewarded(done) {
+        if (!ready || !rewardReady) {
+          if (ready) loadReward();
+          return false;
+        }
+        earned = false;
+        afterReward = done;
+        AdMob.showRewardVideoAd().catch(closeReward);
+        return true;
+      },
+      exit: () => App.exitApp()
+    };
+    App.addListener("backButton", () => window.onBack && window.onBack());
+    init().catch((e) => console.warn("admob", e));
+  }
+})();
+/*! Bundled license information:
+
+@capacitor/core/dist/index.js:
+  (*! Capacitor: https://capacitorjs.com/ - MIT License *)
+*/
+</script>
+<script>
+const $=id=>document.getElementById(id),W=10,H=11;
+/* थीम: नाम, दृश्य, शब्द:अर्थ */
+const T=[
+['OCEAN LIFE','beach','DOLPHIN:डॉल्फ़िन,TURTLE:कछुआ,CORAL:मूँगा,SHARK:शार्क,OCTOPUS:ऑक्टोपस,SEAHORSE:समुद्री घोड़ा,STARFISH:तारा मछली,WHALE:व्हेल,SHELL:सीप,CRAB:केकड़ा,PEARL:मोती,WAVE:लहर'],
+['FOREST TRAIL','forest','HIKE:पैदल यात्रा,LEAF:पत्ता,PINE:चीड़,MOSS:काई,TRAIL:पगडंडी,BROOK:झरना-धारा,BERRY:बेर,FERN:फ़र्न,ROOT:जड़,DEER:हिरण,STONE:पत्थर,BIRD:पक्षी'],
+['COZY HOME','cabin','FIREPLACE:अँगीठी,BOOK:किताब,COFFEE:कॉफ़ी,WINDOW:खिड़की,BLANKET:कंबल,LANTERN:लालटेन,COZY:आरामदायक,SNOW:बर्फ़,CHAIR:कुर्सी,CANDLE:मोमबत्ती,SOCKS:मोज़े,SOUP:सूप'],
+['NIGHT SKY','night','MOON:चाँद,STAR:तारा,GLOW:चमक,COMET:धूमकेतु,CLOUD:बादल,DREAM:सपना,NIGHT:रात,SKY:आसमान,PLANET:ग्रह,ORBIT:कक्षा,OWL:उल्लू,GALAXY:आकाशगंगा'],
+['SEASONS','autumn','SPRING:वसंत,SUMMER:गर्मी,AUTUMN:पतझड़,WINTER:सर्दी,BREEZE:हल्की हवा,RAIN:बारिश,BLOOM:खिलना,SUNSHINE:धूप,STORM:तूफ़ान,MIST:धुंध,FROST:पाला,WIND:हवा'],
+['PICNIC DAY','park','BASKET:टोकरी,JUICE:रस,APPLE:सेब,GRASS:घास,PLATE:थाली,PICNIC:पिकनिक,SUNNY:धूप वाला,MANGO:आम,BREAD:रोटी,KITE:पतंग,GAMES:खेल,FRIEND:दोस्त']];
+let S={vol:60,level:1,coins:500,music:true,sfx:true,daily:'',gift:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem('wordSafar')))}catch(e){}
+const store=()=>{try{localStorage.setItem('wordSafar',JSON.stringify(S))}catch(e){}};
+const today=()=>new Date().toLocaleDateString('en-CA');
+/* दृश्य */
+const SC={beach:['#4bb6f0','#d9f4ff','#1b86b8','#f0d49a','🫧'],forest:['#79c7f2','#e4f7e6','#2f8f93','#2f6b37','🍃'],cabin:['#33476e','#b9c9e8','#dfe9f7','#6b3f22','❄️'],night:['#070f33','#2b4a8c','#10245a','#0a1a26','✨'],autumn:['#f7a45c','#ffe3b0','#7a9fb5','#a5521f','🍁'],park:['#62bdf5','#eaf8ff','#8ccf5a','#3f8f3a','🌼']};
+let current='';
+function scene(k){
+ if(k===current)return;current=k;const [a,b,c,d,p]=SC[k];
+ const pine=(x,y,s,f)=>`<path transform="translate(${x} ${y}) scale(${s})" fill="${f}" d="M0-90L28-40H14L38 0H20L46 45H-46L-20 0H-38L-14-40H-28Z"/>`;
+ const palm=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0Q15 90 0 230" stroke="#8a5a2b" stroke-width="14" fill="none"/><g fill="#1f8a4c"><path d="M0 0Q-70-50-120 30Q-60 0 0 8"/><path d="M0 0Q70-55 125 25Q65 0 0 8"/><path d="M0 0Q-30-90-90-60Q-35-50 0 8"/><path d="M0 0Q40-90 95-55Q35-50 0 8"/></g></g>`;
+ let extra='';
+ if(k==='beach')extra=palm(30,90,1)+palm(385,520,1.1)+'<g transform="translate(350 250)"><path fill="#fff" d="M0 110L10 0H30L40 110Z"/><path fill="#d8433f" d="M7 30H33L35 55H5ZM8-14L20-32L32-14Z"/></g>';
+ if(k==='forest')extra=[[20,420,1.6],[75,450,1.1],[385,400,1.8],[325,455,1.2],[40,720,2],[370,740,2.2]].map(v=>pine(...v,'#1f5a36')).join('')+'<rect x="340" y="480" width="16" height="130" fill="#e8fbff"/>';
+ if(k==='cabin')extra='<path d="M0 0H400V60H0ZM0 0H24V800H0ZM376 0H400V800H376ZM190 0H206V470H190ZM0 230H400V246H0ZM0 470H400V800H0Z" fill="#6b3f22"/><rect x="255" y="560" width="120" height="150" rx="50" fill="#2b170d"/><path d="M270 710Q280 620 310 665Q325 590 345 660Q370 640 362 710Z" fill="#ff8a1f"/>';
+ if(k==='night')extra=Array.from({length:70},(_,i)=>`<circle cx="${i*137%400}" cy="${i*89%430}" r="${i%3*.6+.6}" fill="#fff"/>`).join('')+'<circle cx="80" cy="110" r="38" fill="#f2f4ff"/><circle cx="68" cy="100" r="8" fill="#cfd5ee"/>'+[[25,520,1.3],[380,500,1.5]].map(v=>pine(...v,'#061222')).join('')+'<rect x="310" y="530" width="60" height="45" fill="#24160f"/><path d="M302 532L340 500L378 532Z" fill="#140c08"/><rect x="325" y="545" width="14" height="16" fill="#ffc04d"/>';
+ if(k==='autumn'||k==='park'){const f=k==='autumn'?['#e8701f','#c8401c','#f2a51f']:['#4caf50','#2e7d32','#8bc34a'];extra=[[15,120],[70,60],[380,140],[330,50],[20,560],[390,600]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${55+i%3*12}" fill="${f[i%3]}"/>`).join('')+(k==='park'?'<path d="M0 690H400V800H0Z" fill="#e8504f"/><path d="M0 720H400M0 760H400M60 690V800M140 690V800M220 690V800M300 690V800M380 690V800" stroke="#fff8" stroke-width="16"/>':'')}
+ const ground=k==='park'?'':`<path d="M0 640Q120 590 230 650T400 620V800H0Z" fill="${d}"/>`;
+ $('bg').innerHTML=`<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="800" fill="url(#sky)"/>${k==='night'||k==='cabin'?'':'<circle cx="290" cy="90" r="40" fill="#fff3a6"/>'}<path d="M0 450L90 300L170 420L260 270L400 450Z" fill="${c}" opacity=".55"/><rect y="440" width="400" height="360" fill="${c}"/><path d="M30 490h80M250 520h100M60 575h120M270 605h70" stroke="#fff7" stroke-width="3"/>${ground}${extra}</svg>`;
+ $('fx').innerHTML=Array.from({length:14},(_,i)=>`<i style="left:${i*7.3}%;font-size:${10+i%4*4}px;animation-duration:${9+i%5*2}s;animation-delay:-${i*1.7}s">${p}</i>`).join('');
+}
+/* संगीत और आवाज़ (ब्राउज़र में बनाई गई) */
+let ac,out,beat=0,loop;
+const setVol=()=>{if(out)out.gain.value=S.vol/50};
+function note(f,at,len,vol,type='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(vol,at+.03);g.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(g);g.connect(out);o.start(at);o.stop(at+len)}
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!out){out=ac.createGain();out.connect(ac.destination);setVol()}ac.resume();return true}catch(e){return false}}
+function sfx(list,gap=.08,type='triangle'){if(!S.sfx||!audio())return;list.forEach((f,i)=>note(f,ac.currentTime+i*gap,gap*2.5,.16,type))}
+function music(on){
+ clearInterval(loop);loop=0;
+ if(!on||!S.music||!audio())return;
+ loop=setInterval(()=>{
+  const root={beach:262,forest:220,cabin:196,night:175,autumn:233,park:294}[current]||262,scale=[1,1.125,1.25,1.5,1.667,2],chord=[1,.833,.667,.75][(beat>>3)%4],t=ac.currentTime+.05;
+  if(beat%8===0)[1,1.25,1.5].forEach(m=>note(root/2*chord*m,t,3.4,.025));
+  if(beat%2===0||Math.random()<.3)note(root*2*scale[(beat*3+(beat>>2))%6],t,.9,.035);
+  if(beat%4===0)note(root/4*chord,t,.6,.07,'triangle');
+  beat++},420);
+}
+/* पहेली */
+let G;
+function rng(seed){return()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function place(words,r,keep){
+ for(let tryNo=0;tryNo<200;tryNo++){
+  const grid=Array(W*H).fill(''),pos={};
+  keep.forEach(f=>f.cells.forEach((c,i)=>grid[c]=f.word[i]));
+  if(words.every(w=>{for(let n=0;n<300;n++){const [dx,dy]=G.dirs[r()*G.dirs.length|0],x=r()*W|0,y=r()*H|0,ex=x+dx*(w.length-1),ey=y+dy*(w.length-1);if(ex<0||ex>=W||ey<0||ey>=H)continue;const cells=[...w].map((_,i)=>(y+dy*i)*W+x+dx*i);if(cells.every((c,i)=>!grid[c]||grid[c]===w[i])){cells.forEach((c,i)=>grid[c]=w[i]);pos[w]=cells;return true}}return false})){
+   G.pos=pos;G.grid=grid.map(c=>c||'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[r()*26|0]);return}
+ }
+}
+function start(daily){
+ const day=today(),seed=daily?+day.replace(/-/g,''):S.level*9973,r=rng(seed),t=T[(daily?seed:S.level-1)%T.length];
+ const list=shuffle(t[2].split(',').map(x=>x.split(':')),r).slice(0,8);
+ G={daily,theme:t[0],scene:t[1],mean:Object.fromEntries(list),words:list.map(x=>x[0]),found:[],combo:0,comboAt:0,frozen:0,dirs:daily||S.level>2?[[1,0],[0,1],[1,1]]:[[1,0],[0,1]]};
+ place(G.words,r,[]);
+ G.gold=G.words[r()*8|0];
+ scene(G.scene);show('game');draw();say('✨ सुनहरे अक्षर से शुरू होने वाला शब्द: +75 🪙');music(true);
+}
+const COL=['#a8d95a','#b39df0','#f58aa8','#5fd0c4','#ffc247','#86bdf2','#ff9e5e','#f2e14c'];
+const mid=c=>[c%W+.5,(c/W|0)+.5];
+const bar=(a,b,col)=>{const [x1,y1]=mid(a),[x2,y2]=mid(b);return `<line x1="${x1}" y1="${y1}" x2="${x2+.001}" y2="${y2}" stroke="${col}" stroke-width=".78" stroke-linecap="round" opacity=".85"/>`};
+function marks(extra=''){$('marks').innerHTML=G.found.map((f,i)=>bar(f.cells[0],f.cells.at(-1),COL[i])).join('')+extra}
+function draw(){
+ $('level').textContent=G.daily?'आज की चुनौती':'LEVEL '+S.level;$('coins').textContent=S.coins;$('theme').textContent=G.theme;
+ const done=w=>G.found.some(f=>f.word===w);
+ $('words').innerHTML=G.words.map(w=>`<span class="${done(w)?'done':''}">${w}</span>`).join('');
+ $('letters').innerHTML=G.grid.map((l,i)=>`<div class="${!done(G.gold)&&G.pos[G.gold][0]===i?'gold':''}">${l}</div>`).join('');
+ marks();
+}
+const say=t=>$('msg').textContent=t;
+/* स्वाइप */
+let from=null,to=null,tapped=null;
+function cell(e){const b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W|0,y=(e.clientY-b.top)/b.height*H|0;return Math.max(0,Math.min(H-1,y))*W+Math.max(0,Math.min(W-1,x))}
+function line(a,b){const ax=a%W,ay=a/W|0,dx=b%W-ax,dy=(b/W|0)-ay,n=Math.max(Math.abs(dx),Math.abs(dy));if(dx&&dy&&Math.abs(dx)!==Math.abs(dy))return null;return Array.from({length:n+1},(_,i)=>(ay+Math.sign(dy)*i)*W+ax+Math.sign(dx)*i)}
+$('board').onpointerdown=e=>{e.preventDefault();$('board').setPointerCapture(e.pointerId);from=tapped??cell(e);to=cell(e);preview();sfx([520],.04)};
+$('board').onpointermove=e=>{if(from===null)return;const c=cell(e);if(c!==to&&line(from,c)){to=c;preview();sfx([600+line(from,c).length*40],.03)}};
+$('board').onpointerup=()=>{if(from===null)return;const cells=line(from,to);if(!cells){tapped=null;from=null;marks();return}if(cells.length<2){tapped=from;from=null;return}from=tapped=null;check(cells)};
+$('board').onpointercancel=()=>{from=tapped=null;marks()};
+function preview(){const c=line(from,to);if(c)marks(bar(from,to,'#ffd54a'))}
+function check(cells){
+ const s=cells.map(c=>G.grid[c]).join(''),rev=[...s].reverse().join('');
+ const w=G.words.find(w=>(w===s||w===rev)&&!G.found.some(f=>f.word===w));
+ if(!w){marks();G.combo=0;sfx([220,160],.12,'sawtooth');say('यह सूची में नहीं है, फिर कोशिश करें');return}
+ const now=Date.now();
+ G.combo=now<Math.max(G.comboAt+15000,G.frozen)?G.combo+1:1;G.comboAt=now;
+ let win=10*G.combo+(w===G.gold?75:0);S.coins+=win;
+ G.found.push({word:w,cells:w===s?cells:[...cells].reverse()});store();draw();
+ sfx(w===G.gold?[784,988,1175,1568]:[523,659,784,1047].slice(0,2+Math.min(G.combo,2)));
+ say(`${w} = ${G.mean[w]} · +${win} 🪙${G.combo>1?' 🔥x'+G.combo:''}`);
+ if(G.found.length===G.words.length)setTimeout(finish,700);
+}
+function finish(){
+ let bonus=50;
+ if(G.daily){bonus=S.daily===today()?0:200;S.daily=today()}else S.level++;
+ S.coins+=bonus;store();music(false);sfx([523,659,784,1047,784,1047,1319],.11);
+ const learn=G.words.map(w=>`${w}: ${G.mean[w]}`).join('<br>'),daily=G.daily;
+ const go=f=>()=>window.Ads&&(daily||S.level%2===1)?Ads.interstitial(f):f();
+ dialog('🎉 शाबाश!',`+${bonus} 🪙 बोनस<br><br><b>आज सीखे शब्द</b><br>${learn}`,[daily?['🏠 होम',go(home)]:['अगला लेवल ▶',go(()=>start(false))],...(daily?[]:[['🏠 होम',go(home)]])]);
+}
+/* बटन और स्क्रीन */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function home(){music(false);show('home');scene('beach')}
+function dialog(title,html,buttons){$('box').innerHTML=`<h2>${title}</h2><div>${html}</div>`;buttons.forEach(([label,fn],i)=>{const b=document.createElement('button');b.className='big'+(i?'':' gold');b.textContent=label;b.onclick=()=>{$('modal').classList.remove('on');sfx([660],.05);fn&&fn()};$('box').append(b)});$('modal').classList.add('on')}
+function pay(n){if(S.coins<n){sfx([200],.15);say('सिक्के कम हैं। + से रोज़ का उपहार लें या शब्द खोजें');return false}S.coins-=n;store();$('coins').textContent=S.coins;return true}
+const left=()=>G.words.filter(w=>!G.found.some(f=>f.word===w));
+$('hintBtn').onclick=()=>{const w=left()[0];if(!w||!pay(100))return;sfx([880,1175]);const e=$('letters').children[G.pos[w][0]];e.classList.remove('hint');void e.offsetWidth;e.classList.add('hint');say(`${w} यहाँ से शुरू होता है`)};
+$('shufBtn').onclick=()=>{if(!left().length||!pay(50))return;const keep={};G.found.forEach(f=>keep[f.word]=f.cells);const old={grid:G.grid,pos:G.pos};place(left(),Math.random,G.found);if(G.pos===old.pos){S.coins+=50;store()}else Object.assign(G.pos,keep);tapped=null;draw();sfx([400,500,600,700],.05);say('अक्षर बदल गए')};
+$('frzBtn').onclick=()=>{if(!pay(30))return;G.frozen=Date.now()+60000;sfx([1568,1319,1047],.1,'sine');say('❄️ 60 सेकंड तक कॉम्बो नहीं टूटेगा')};
+function addCoins(n){S.coins+=n;store();$('coins').textContent=S.coins;sfx([784,988,1319]);say('🎁 +'+n+' सिक्के')}
+function watchAd(){
+ const on=!!loop;music(false);
+ const ok=window.Ads&&Ads.rewarded(won=>{if(won)addCoins(100);else say('इनाम के लिए पूरा वीडियो देखें');if(on)music(true)});
+ if(!ok){say('वीडियो अभी तैयार नहीं है, थोड़ी देर में कोशिश करें');if(on)music(true)}
+}
+$('giftBtn').onclick=()=>{
+ const items=[];
+ if(window.Ads)items.push(['▶ वीडियो देखें +100 🪙',watchAd]);
+ if(S.gift!==today())items.push(['🎁 रोज़ का उपहार +150 🪙',()=>{S.gift=today();addCoins(150)}]);
+ items.push(['बंद करें']);
+ dialog('🪙 सिक्के',items.length>1?'सिक्के कैसे लेना चाहेंगे?':'आज का उपहार मिल चुका है, कल फिर आइए।',items);
+};
+function pause(){
+ if(!$('game').classList.contains('on')||$('modal').classList.contains('on'))return;
+ from=tapped=null;marks();music(false);menu();
+}
+function menu(){
+ const items=[['▶ जारी रखें',()=>music(true)],['🏠 होम',home]];
+ if(!G.daily&&S.daily!==today())items.push(['🎁 रोज़ की चुनौती',()=>start(true)]);
+ items.push(['🚪 गेम से बाहर',()=>{music(false);sfx([784,523,392],.12);window.Ads?setTimeout(Ads.exit,500):show('bye')}]);
+ dialog('⏸ रुका हुआ','',items);
+ const add=(text,fn)=>{const b=document.createElement('button');b.className='big';b.textContent=text;b.onclick=()=>{fn();store();menu()};$('box').append(b)};
+ add('🎵 संगीत: '+(S.music?'चालू':'बंद'),()=>S.music=!S.music);
+ add('🔊 साउंड: '+(S.sfx?'चालू':'बंद'),()=>{S.sfx=!S.sfx;sfx([660])});
+ const l=document.createElement('label');l.style.cssText='width:100%;font-weight:800';
+ l.innerHTML=`आवाज़ कम/ज़्यादा: <span>${S.vol}</span>%<input id="vol" type="range" min="0" max="100" step="5" value="${S.vol}" style="width:100%;height:32px">`;
+ const r=l.querySelector('input');
+ r.oninput=()=>{S.vol=+r.value;l.querySelector('span').textContent=S.vol;setVol();store()};
+ r.onchange=()=>sfx([660,880]);
+ $('box').append(l);
+}
+$('pauseBtn').onclick=pause;
+$('playBtn').onclick=()=>{sfx([523,784],.1);start(false)};
+$('backBtn').onclick=()=>{sfx([392,523,784],.12);home()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();music(false)}});
+window.onBack=()=>{if($('game').classList.contains('on')){if(!$('modal').classList.contains('on'))pause()}else if(window.Ads)Ads.exit()};
+home();
+</script>
+</body>
+</html>
